@@ -1,6 +1,7 @@
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 
 from django.conf import settings
@@ -72,7 +73,7 @@ class Command(BaseCommand):
             shutil.copy2(translation_file_path, backup_file)
             output = 0
             try:
-                output = subprocess.call(f"python manage.py create_translation_file --lang {lang}", shell=True)
+                output = subprocess.call([sys.executable, "manage.py", "create_translation_file", "--lang", lang])
                 if output != 0:
                     raise Exception(
                         f'"manage.py create_translation_file --lang {lang}" failed with exit code {output}. '

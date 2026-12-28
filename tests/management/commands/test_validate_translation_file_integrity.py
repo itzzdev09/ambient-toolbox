@@ -1,3 +1,4 @@
+import sys
 from unittest import mock
 
 from django.core.management import call_command
@@ -236,7 +237,9 @@ class ValidateTranslationFileIntegrityCommandTest(SimpleTestCase):
             self.assertIn("./locale/it/LC_MESSAGES/django.po", calls[1][0][0])
 
             # Check makemessages command
-            self.assertIn("python manage.py create_translation_file --lang it", calls[2][0][0])
+            self.assertEqual(
+                calls[2], mock.call([sys.executable, "manage.py", "create_translation_file", "--lang", "it"])
+            )
 
             # Check git diff command
             self.assertIn("git diff", calls[3][0][0])
@@ -348,8 +351,8 @@ class ValidateTranslationFileIntegrityCommandTest(SimpleTestCase):
         "ambient_toolbox.management.commands.validate_translation_file_integrity.os.path.isfile", return_value=True
     )
     @mock.patch("builtins.print")
-    def test_all_subprocess_calls_use_shell_true(self, mock_print, mock_isfile):
-        """Test that all subprocess calls use shell=True."""
+    def test_shell_commands_use_shell_true(self, mock_print, mock_isfile):
+        """Test that all commands that are given as a string use shell=True."""
         with mock.patch(
             "ambient_toolbox.management.commands.validate_translation_file_integrity.subprocess.call"
         ) as mock_subprocess:
@@ -358,9 +361,8 @@ class ValidateTranslationFileIntegrityCommandTest(SimpleTestCase):
 
             call_command("validate_translation_file_integrity")
 
-            # Verify all calls use shell=True
             for call in mock_subprocess.call_args_list:
-                self.assertEqual(call[1].get("shell"), True)
+                self.assertEqual(call[1].get("shell", False), isinstance(call[0][0], str))
 
     @override_settings(LANGUAGES=[("en", "English")])
     @mock.patch(f"{CMD_MODULE}.os.path.isfile", return_value=True)
